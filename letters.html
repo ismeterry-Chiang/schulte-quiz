@@ -120,7 +120,7 @@
     </div>
     <div class="card" style="padding:12px">
       <div id="gridWrap"><div id="grid"></div></div>
-      <div class="hint" id="playHint">依序點選：A → 最後一個字母，一邊點一邊小聲念。</div>
+      <div class="hint" id="playHint">依序點選：A → 最後一個字母，一邊點一邊小聲念。（按開始後點第一格即計時；若未動作，1 秒後自動計時）</div>
     </div>
     <button class="ghost bigbtn" id="abortBtn">結束並返回</button>
   </div>
@@ -172,7 +172,7 @@
 (function(){
   var KEY="schulte_letters_v1";
   var size=5, curMode="日常練習", curCode="";
-  var nextIdx=0, errors=0, startT=0, timerId=null, playing=false, order=[];
+  var nextIdx=0, errors=0, startT=0, timerId=null, playing=false, order=[], pendingStart=null;
 
   var $=function(id){return document.getElementById(id);};
   var letterOf=function(v){ return String.fromCharCode(64+v); }; // 1->A
@@ -229,6 +229,8 @@
   }
 
   function startTimer(){
+    if(playing) return;
+    clearTimeout(pendingStart); pendingStart=null;
     playing=true; startT=performance.now();
     timerId=setInterval(function(){ $("timer").textContent=((performance.now()-startT)/1000).toFixed(1); },100);
   }
@@ -246,6 +248,9 @@
     $("result").classList.add("hidden");
     $("play").classList.remove("hidden");
     window.scrollTo(0,0);
+    // 後備：按開始後若 1 秒內未點任何格，自動起錶
+    clearTimeout(pendingStart);
+    pendingStart=setTimeout(function(){ startTimer(); }, 1000);
   }
 
   function finish(){
@@ -263,7 +268,7 @@
     window.scrollTo(0,0);
   }
 
-  function abort(){ stopTimer(); $("play").classList.add("hidden"); $("setup").classList.remove("hidden"); }
+  function abort(){ clearTimeout(pendingStart); pendingStart=null; stopTimer(); $("play").classList.add("hidden"); $("setup").classList.remove("hidden"); }
 
   function rememberCode(code){
     var codes=JSON.parse(localStorage.getItem("schulte_codes")||"[]");
